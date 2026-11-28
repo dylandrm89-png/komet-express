@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1035799461781",
+    "project_id": "komet-express",
+    "storage_bucket": "komet-express.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1035799461781:android:fe5c45739cf23479ce009c",
+        "android_client_info": {
+          "package_name": "com.kometexpress.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQ95SkTPXSNCQtSFUjymJ_3UlQMbg4LQE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
