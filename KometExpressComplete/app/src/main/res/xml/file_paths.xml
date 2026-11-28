@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Solo la subcarpeta temporal donde la cámara guarda la foto antes de confirmarla -->
+    <cache-path name="evidencias_tmp" path="evidencias_tmp/" />
+</paths>

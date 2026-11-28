@@ -1,0 +1,94 @@
+========================================
+  KOMET EXPRESS - PROYECTO COMPLETO (v1.3)
+========================================
+
+AHORA LA APP FUNCIONA ENTRE VARIOS CELULARES
+Cuentas, contraseñas, pedidos, fotos y ubicaciones viven en la nube (Firebase).
+La contraseña es la misma en todos tus dispositivos, y desde la pantalla de
+inicio puedes recuperarla por correo ("¿Olvidaste tu contraseña?").
+
+
+PASO A PASO: CONFIGURAR FIREBASE (una sola vez, ~10 minutos, gratis)
+1. Entra a https://console.firebase.google.com con tu cuenta de Google.
+2. "Crear un proyecto" → nombre: komet-express → desactiva Google Analytics
+   (opcional) → "Crear proyecto".
+3. En la página del proyecto toca el ícono de Android ("Agregar app"):
+     - Nombre del paquete de Android:  com.kometexpress.app
+     - "Registrar app" → "Descargar google-services.json".
+     - Los demás pasos que muestra Firebase puedes saltarlos.
+4. Menú "Compilación" → "Authentication" → "Comenzar" → pestaña "Método de
+   acceso" → "Correo electrónico/contraseña" → activa el primer interruptor
+   → "Guardar".
+5. Menú "Compilación" → "Firestore Database" → "Crear base de datos":
+     - Ubicación: elige la más cercana (por ejemplo southamerica-east1, São Paulo).
+       OJO: no se puede cambiar después.
+     - Modo: PRODUCCIÓN → "Habilitar".
+6. En Firestore, pestaña "Reglas": borra todo lo que hay, pega el contenido del
+   archivo firestore.rules de este proyecto y toca "Publicar".
+7. Copia google-services.json DENTRO de la carpeta app/ del proyecto
+   (junto a app/build.gradle.kts). Si compilas con GitHub, súbelo ahí también.
+8. Compila el APK (Android Studio o GitHub Actions).
+
+Primer ingreso del admin (dylandrm89@gmail.com):
+   - "Crear cuenta de cliente" con ESE correo y tu contraseña.
+   - Te llega un correo de verificación (mira también spam). Ábrelo, toca el
+     enlace, vuelve a la app y toca "YA VERIFIQUÉ". Desde ahí eres ADMIN.
+   - Este paso protege la cuenta de admin: sin correo verificado no hay permisos.
+
+
+CÓMO SE CREAN LOS DEMÁS USUARIOS
+- Los clientes se registran solos ("Crear cuenta de cliente").
+- Para tener repartidores o managers: la persona se registra y tú, como admin,
+  le cambias el rol en Panel de Administración → Cambiar rol.
+- Si alguien olvida su clave: "¿Olvidaste tu contraseña?" en la app, o tú
+  puedes enviarle el correo desde el Panel ("Enviar nueva clave").
+
+
+QUÉ HACE CADA ROL
+- Cliente: "Nuevo envío" → dónde se RECOGE y dónde se ENTREGA (lupa para buscar
+  la dirección o tocar el mapa). Ve solo sus envíos.
+- Repartidor: ve envíos disponibles + los suyos. Aceptar → Iniciar ruta →
+  Entregar (foto). Botones "Ir a recogida / Ir a entrega" abren su app de mapas.
+  Comparte su ubicación mientras la app está abierta.
+- Manager: todo lo anterior + asignar repartidores, mapa en vivo y evidencias.
+- Admin: todo + gestión de usuarios.
+Pines del mapa:  R = recogida (verde) · E = entrega (rojo) · M = repartidor (azul)
+
+
+SEGURIDAD
+Las reglas reales están en el servidor (firestore.rules), no solo en la app:
+nadie puede darse el rol de admin, un cliente no ve envíos ajenos, solo
+admin/managers ven las evidencias, y un envío solo lo toma un repartidor
+(si dos lo intentan a la vez, el servidor acepta uno).
+
+
+LIMITES DEL PLAN GRATUITO DE FIREBASE (Spark)
+~50.000 lecturas y 20.000 escrituras al día en Firestore. Cada repartidor
+guarda su ubicación cada ~30 s mientras la app está abierta (unas 1.000
+escrituras por turno de 8 h). Para una flota pequeña alcanza; si crece, se
+pasa al plan Blaze (pago por uso).
+Las fotos se comprimen (~100-400 KB) y se guardan en Firestore, así no hace
+falta Firebase Storage ni tarjeta de crédito.
+
+
+LIMITACIONES
+- Sin seguimiento con la app en segundo plano (requiere servicio en primer plano).
+- Las direcciones se buscan con el buscador del teléfono y OpenStreetMap;
+  los mapas usan los servidores públicos de OpenStreetMap (gratis, para empezar).
+- El mapa abre en Bogotá (Colombia) y la búsqueda de direcciones está limitada
+  a Colombia. Para otra ciudad cambia DEFAULT_LAT / DEFAULT_LNG en
+  ui/components/KometMap.kt.
+- Si no hay internet, lo que hagas se guarda en el teléfono y se envía solo
+  cuando vuelva la conexión.
+
+
+COMPILAR
+- Android Studio (JDK 17 a 25) o GitHub Actions (.github/workflows/build_apk.yml).
+- Gradle 9.1.0 + Android Gradle Plugin 8.13.2 + Kotlin 2.2.20 + Firebase BoM 34.17.0.
+- Sin google-services.json la app compila, pero al abrirla avisa que falta Firebase.
+
+
+PUBLICAR EN GOOGLE PLAY
+- Debes subir un AAB firmado (Build → Generate Signed App Bundle).
+- Usa el MISMO nombre de paquete (com.kometexpress.app) que registraste en Firebase.
+- Declara ubicación y cámara en Play Console y ten política de privacidad.

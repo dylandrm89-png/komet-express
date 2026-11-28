@@ -1,0 +1,100 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Solo el correo del dueño, YA VERIFICADO, es administrador
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == 'dylandrm89@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    function isManager() { return signedIn() && myRole() == 'MANAGER'; }
+    function isDriver()  { return signedIn() && myRole() == 'DRIVER'; }
+    function isClient()  { return signedIn() && myRole() == 'CLIENT'; }
+    function isStaff()   { return isAdmin() || isManager(); }
+
+    // ── Usuarios ──
+    match /users/{uid} {
+      // Cada quien lee su perfil; admin y managers leen todos
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+
+      // Al registrarse siempre entra como CLIENTE. Solo el admin verificado puede ser ADMIN.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.email.lower() == request.auth.token.email.lower()
+        && (request.resource.data.role == 'CLIENT'
+            || (request.resource.data.role == 'ADMIN' && isAdmin()));
+
+      allow update: if signedIn() && (
+        // El propio usuario (ej. su ubicación) no puede cambiar su rol ni su correo
+        (request.auth.uid == uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.email == resource.data.email)
+        // El admin cambia roles de otros, pero nunca puede asignar ADMIN
+        || (isAdmin() && request.resource.data.role in ['MANAGER', 'DRIVER', 'CLIENT'])
+      );
+    }
+
+    // ── Envíos ──
+    match /deliveries/{id} {
+      allow read: if signedIn() && (
+        isStaff()
+        || resource.data.clientId == request.auth.uid
+        || (isDriver() && (resource.data.status == 'AVAILABLE'
+                           || resource.data.assignedDriverId == request.auth.uid))
+      );
+
+      allow create: if isClient()
+        && request.resource.data.clientId == request.auth.uid
+        && request.resource.data.status == 'AVAILABLE';
+
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'assignedDriverId', 'assignedDriverName'])
+        && (
+          // Admin / manager asignan o reasignan
+          (isStaff()
+            && resource.data.status in ['AVAILABLE', 'ASSIGNED']
+            && request.resource.data.status == 'ASSIGNED')
+          // El repartidor acepta un envío disponible
+          || (isDriver()
+            && resource.data.status == 'AVAILABLE'
+            && request.resource.data.status == 'ASSIGNED'
+            && request.resource.data.assignedDriverId == request.auth.uid)
+          // El repartidor inicia la ruta
+          || (isDriver()
+            && resource.data.assignedDriverId == request.auth.uid
+            && resource.data.status == 'ASSIGNED'
+            && request.resource.data.status == 'ON_THE_WAY')
+          // El repartidor entrega
+          || (isDriver()
+            && resource.data.assignedDriverId == request.auth.uid
+            && resource.data.status == 'ON_THE_WAY'
+            && request.resource.data.status == 'DELIVERED')
+        );
+    }
+
+    // ── Evidencias (solo admin y managers las ven) ──
+    match /evidences/{id} {
+      allow read: if isStaff();
+      allow create: if isDriver()
+        && request.resource.data.driverId == request.auth.uid
+        && get(/databases/$(database)/documents/deliveries/$(request.resource.data.deliveryId))
+             .data.assignedDriverId == request.auth.uid;
+    }
+
+    match /evidencePhotos/{id} {
+      allow read: if isStaff();
+      allow create: if isDriver() && request.resource.data.data.size() < 900000;
+    }
+  }
+}
